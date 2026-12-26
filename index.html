@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1220" />
+<title>EV Share</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+:root{--g:rgba(16,26,46,.58);--gb:rgba(255,255,255,.16);--ac:#2be58b;--mu:#9db0cf;--bad:#ff4d5e;--ye:#ffd166}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.45 "Segoe UI",system-ui,Arial,sans-serif;background:#0b1220;color:#fff;overflow:hidden}
+#map{position:fixed;inset:0;z-index:0;background:#0b1220}
+.glass{background:var(--g);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid var(--gb);border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+h1,h2,h3{margin:0}h2{font-size:20px}h3{font-size:16px;margin:18px 0 6px;color:var(--ac)}
+.mu{color:var(--mu)}.hide{display:none!important}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.btn{padding:13px 18px;border-radius:14px;background:rgba(255,255,255,.13);border:1px solid var(--gb);font-weight:700;min-height:48px}
+.btn.pri{background:linear-gradient(135deg,#2be58b,#16b36a);color:#04210f;border:0}
+.btn.bad{background:var(--bad);border:0}.btn.sm{padding:8px 14px;min-height:40px;font-size:14px;border-radius:12px}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--gb);background:rgba(0,0,0,.3);color:#fff;font:inherit}
+option{color:#111}label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+.fab{position:fixed;top:max(14px,env(safe-area-inset-top));width:56px;height:56px;border-radius:50%;z-index:20;display:grid;place-items:center;font-size:24px;padding:0}
+#profBtn{left:14px}#bellBtn{right:14px}#profBtn img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#badge{position:absolute;top:-3px;right:-3px;min-width:22px;height:22px;border-radius:11px;background:var(--bad);font-size:13px;font-weight:700;display:none;place-items:center}
+.panel{position:fixed;top:82px;z-index:19;width:min(400px,calc(100vw - 28px));max-height:calc(100vh - 100px);overflow:auto;padding:18px;transform:translateY(-8px) scale(.97);opacity:0;pointer-events:none;transition:.2s}
+.panel.on{transform:none;opacity:1;pointer-events:auto}#profile{left:14px}#notif{right:14px}
+.av{width:54px;height:54px;border-radius:50%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.stat{background:rgba(0,0,0,.25);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;color:var(--ac);font-size:17px}.stat small{color:var(--mu);font-size:11px}
+.st{background:rgba(0,0,0,.25);border-radius:12px;padding:10px;margin-top:6px;font-size:14px}
+#sheet{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));width:min(580px,calc(100vw - 28px));transform:translate(-50%,140%);z-index:18;padding:18px;max-height:64vh;overflow:auto;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+#sheet.on{transform:translate(-50%,0)}
+.x{background:rgba(255,255,255,.14);width:38px;height:38px;border-radius:50%;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}.chip{background:rgba(255,255,255,.11);border:1px solid var(--gb);padding:6px 13px;border-radius:99px;font-size:14px}
+.cost{color:var(--ac);margin-top:10px;font-weight:600}.book{margin-top:12px;border-top:1px solid var(--gb);padding-top:4px}
+.route{margin-top:12px;background:rgba(62,166,255,.12);border:1px solid rgba(62,166,255,.35);border-radius:14px;padding:12px}
+.steps{max-height:150px;overflow:auto;margin-top:8px;font-size:15px}.steps div{padding:6px 0;border-top:1px solid var(--gb)}
+#charge{position:fixed;top:82px;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 28px));z-index:17;padding:16px}
+.bat{height:26px;border:2px solid var(--ac);border-radius:9px;overflow:hidden;margin:10px 0;background:rgba(0,0,0,.3)}
+#cFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#16b36a,#2be58b);transition:width .9s linear}
+.big{font-size:30px;font-weight:800;color:var(--ac)}
+.n{background:rgba(0,0,0,.25);border:1px solid var(--gb);border-radius:16px;margin-top:10px;overflow:hidden}
+.nh{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer}.gr{flex:1;min-width:0}.gr b{display:block}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--mu);flex:none}
+.dot.pending{background:var(--ye)}.dot.approved,.dot.charging{background:var(--ac)}.dot.declined,.dot.cancelled{background:var(--bad)}.dot.completed{background:#3ea6ff}
+.new{color:var(--bad)}.chev{transition:.2s}.n.open .chev{transform:rotate(180deg)}
+.nb{padding:2px 14px 14px;animation:op .25s ease;font-size:15px}.nb div{margin-top:4px}.nb .row{margin-top:10px}
+@keyframes op{from{opacity:0;transform:translateY(-6px)}}
+#toasts{position:fixed;top:max(14px,env(safe-area-inset-top));left:82px;right:82px;z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{pointer-events:auto;padding:12px 16px;border-radius:16px;cursor:pointer;animation:drop .35s ease;max-width:420px;font-size:15px;font-weight:600}
+@keyframes drop{from{opacity:0;transform:translateY(-24px)}}
+#login{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(6,10,20,.5);backdrop-filter:blur(10px);padding:20px}
+.lcard{padding:34px 28px;text-align:center;width:min(380px,100%)}.lcard h1{font-size:34px;margin:6px 0}.lcard h1 span{color:var(--ac)}.logo{font-size:54px}
+.err{color:#ff8b98;font-size:14px;min-height:20px}
+.pin{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#4dffa6,#16b36a);display:grid;place-items:center;font-size:20px;border:2px solid #fff;box-shadow:0 0 18px 4px rgba(43,229,139,.6);transition:.2s}
+.pin.sel{transform:scale(1.35);box-shadow:0 0 28px 8px rgba(43,229,139,.9)}
+.me{width:20px;height:20px;border-radius:50%;background:#3ea6ff;border:3px solid #fff;animation:pu 1.8s infinite}
+@keyframes pu{0%{box-shadow:0 0 0 0 rgba(62,166,255,.7)}100%{box-shadow:0 0 0 22px rgba(62,166,255,0)}}
+.leaflet-control-zoom{border:0!important}.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important;background:var(--g)!important;color:#fff!important;backdrop-filter:blur(14px);border:1px solid var(--gb)!important}
+.leaflet-control-attribution{background:rgba(0,0,0,.4)!important;color:#aaa!important}.leaflet-control-attribution a{color:#ccc!important}
+.dk{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.92) saturate(.75)}
+.live{color:var(--ac);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button class="fab glass" id="profBtn" aria-label="Profile">👤</button>
+<button class="fab glass" id="bellBtn" aria-label="Notifications">🔔<span id="badge"></span></button>
+<div id="toasts"></div>
+
+<aside class="panel glass" id="profile">
+  <div class="row"><img class="av" id="pPhoto" alt="" /><div><b id="pName"></b><div class="mu" id="pMail" style="font-size:14px"></div></div></div>
+  <div class="stats" id="earn"></div>
+  <h3>Add my charging station</h3>
+  <label>Station name</label><input id="stTitle" placeholder="e.g. Rahul’s home charger" />
+  <label>Address or landmark</label><input id="stAddress" placeholder="e.g. Dharampeth, Nagpur" />
+  <div class="row"><div style="flex:1"><label>Price per hour (₹)</label><input id="stPrice" type="number" min="0" placeholder="60" /></div>
+    <div style="flex:1"><label>Plug type</label><select id="stPlug"><option>Type 2 (AC)</option><option>CCS2 (DC fast)</option><option>3-pin home socket</option><option>Bharat AC-001</option></select></div></div>
+  <button class="btn" id="gpsBtn" style="width:100%;margin-top:12px">📍 Use my current location</button><div class="mu" id="gpsT" style="font-size:13px"></div>
+  <button class="btn pri" id="saveSt" style="width:100%;margin-top:10px">Save my station</button><div class="mu" id="stMsg"></div>
+  <h3>My stations</h3><div id="myStations"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="demoBtn">Add 5 demo stations</button><button class="btn sm bad" id="logoutBtn">Log out</button></div>
+</aside>
+
+<aside class="panel glass" id="notif"><h2>Notifications</h2><div id="nlist"></div></aside>
+<section class="glass" id="sheet"></section>
+
+<section class="glass hide" id="charge">
+  <b id="cTitle"></b>
+  <div class="bat"><i id="cFill"></i></div>
+  <div class="row sp"><span class="big" id="cPct">0%</span><span class="big" id="cCost">₹0</span></div>
+  <div class="row sp mu"><span id="cKwh"></span><span id="cTime"></span></div>
+  <div class="mu" id="cSplit" style="font-size:14px"></div>
+  <button class="btn bad" id="stopBtn" style="width:100%;margin-top:10px">Stop charging</button>
+  <div class="mu" style="font-size:12px;margin-top:6px">Demo speed: 1 second = 1 minute of charging.</div>
+</section>
+
+<div id="login"><div class="glass lcard"><div class="logo">⚡</div><h1>EV <span>Share</span></h1>
+  <p class="mu">Charge anywhere, from people nearby.</p>
+  <button class="btn pri" id="googleBtn" style="width:100%">Continue with Google</button><p class="err" id="err"></p></div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, serverTimestamp, collection, addDoc, query, where, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyASkqh1IEUKONcj9SLq-P8yeDCwInuZWMI",
+  authDomain: "ev-share-9b5ea.firebaseapp.com",
+  projectId: "ev-share-9b5ea",
+  storageBucket: "ev-share-9b5ea.firebasestorage.app",
+  messagingSenderId: "513836967814",
+  appId: "1:513836967814:web:9da4a93af23308d4b72e07"
+};
+
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+const h = (t, a = {}, ...k) => {
+  const e = document.createElement(t);
+  for (const [x, v] of Object.entries(a)) x === "class" ? (e.className = v) : x.startsWith("on") ? e.addEventListener(x.slice(2), v) : e.setAttribute(x, v);
+  k.flat().filter((c) => c != null && c !== false).forEach((c) => e.append(c));
+  return e;
+};
+const COMMISSION = 0.1, POWER = { "Type 2 (AC)": 7.4, "CCS2 (DC fast)": 30, "3-pin home socket": 2.2, "Bharat AC-001": 3.3 }, BATTERY = 40, SPEED = 60;
+const fmt = (ms) => new Date(ms).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const chip = (t) => h("span", { class: "chip" }, t);
+const dist = (a, s) => { const r = Math.PI / 180, x = Math.sin((s.lat - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(s.lat * r) * Math.sin((s.lng - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+
+// ---------- map ----------
+const map = L.map("map", { zoomControl: false }).setView([21.1458, 79.0882], 12);
+L.control.zoom({ position: "bottomright" }).addTo(map);
+const CARTO_KEY = "cb1_5vjh_1_7c6328a8fe9435ee8fb5b580";   // optional: paste a free key from carto.com/basemaps/apikey for CARTO dark tiles
+L.tileLayer(CARTO_KEY ? `https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=${CARTO_KEY}` : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { maxZoom: 19, className: CARTO_KEY ? "" : "dk", attribution: CARTO_KEY ? "© OpenStreetMap © CARTO" : "© OpenStreetMap contributors" }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+let userPos = null, meMarker = null, stations = [], sel = null, route = null, routeLine = null, showBook = false, spot = null;
+
+function locate() {
+  navigator.geolocation.getCurrentPosition((p) => {
+    userPos = [p.coords.latitude, p.coords.longitude];
+    if (!sel) map.setView(userPos, 14);
+    if (meMarker) meMarker.remove();
+    meMarker = L.marker(userPos, { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false }).addTo(map);
+    if (sel) renderSheet();
+  }, () => {}, { enableHighAccuracy: true });
+}
+function drawPins() {
+  layer.clearLayers();
+  stations.forEach((s) => L.marker([s.lat, s.lng], { icon: L.divIcon({ className: "", html: `<div class="pin${sel && sel.id === s.id ? " sel" : ""}">⚡</div>`, iconSize: [40, 40], iconAnchor: [20, 20] }) })
+    .on("click", () => openSheet(s)).addTo(layer));
+}
+map.on("click", () => { closePanels(); closeSheet(); });
+
+// ---------- panels ----------
+const closePanels = () => ["profile", "notif"].forEach((p) => $(p).classList.remove("on"));
+function togglePanel(id) { const on = $(id).classList.contains("on"); closePanels(); if (!on) { closeSheet(); $(id).classList.add("on"); } }
+$("profBtn").onclick = () => togglePanel("profile");
+$("bellBtn").onclick = () => togglePanel("notif");
+
+// ---------- station sheet + directions ----------
+function openSheet(s) {
+  closePanels();
+  if (!sel || sel.id !== s.id) { clearRoute(); showBook = false; }
+  sel = s; drawPins(); renderSheet(); $("sheet").classList.add("on");
+  map.panTo([s.lat, s.lng]); setTimeout(() => map.panBy([0, 150]), 350);
+}
+function closeSheet() { if (!sel) return; sel = null; clearRoute(); $("sheet").classList.remove("on"); drawPins(); }
+function clearRoute() { route = null; if (routeLine) { routeLine.remove(); routeLine = null; } }
+
+const AR = { left: "⬅️", right: "➡️", straight: "⬆️", "slight left": "↖️", "slight right": "↗️", "sharp left": "↙️", "sharp right": "↘️", uturn: "↩️" };
+function stepText(st) {
+  const m = st.maneuver, t = m.type, round = t === "roundabout" || t === "rotary";
+  const ic = t === "arrive" ? "🏁" : t === "depart" ? "🚗" : round ? "🔄" : AR[m.modifier] || "⬆️";
+  const verb = t === "arrive" ? "Arrive" : t === "depart" ? "Head out" : round ? "Take the roundabout" : m.modifier === "straight" ? "Continue" : "Turn " + (m.modifier || "");
+  const d = st.distance >= 1000 ? (st.distance / 1000).toFixed(1) + " km" : Math.round(st.distance) + " m";
+  return `${ic} ${verb}${st.name ? " onto " + st.name : ""} · ${d}`;
+}
+async function directions(s) {
+  if (!userPos) { locate(); return toast("Allow location access to get directions."); }
+  route = { loading: true }; renderSheet();
+  try {
+    const r = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${userPos[1]},${userPos[0]};${s.lng},${s.lat}?overview=full&geometries=geojson&steps=true`)).json();
+    const rt = r.routes[0];
+    if (routeLine) routeLine.remove();
+    routeLine = L.polyline(rt.geometry.coordinates.map((c) => [c[1], c[0]]), { color: "#3ea6ff", weight: 7, opacity: 0.9 }).addTo(map);
+    map.fitBounds(routeLine.getBounds(), { paddingTopLeft: [50, 100], paddingBottomRight: [50, 340] });
+    route = { km: rt.distance / 1000, min: Math.round(rt.duration / 60), steps: rt.legs[0].steps };
+  } catch (e) { console.error(e); route = null; toast("Could not get directions. Check your internet."); }
+  renderSheet();
+}
+function bookForm(s) {
+  const st = h("input", { type: "datetime-local" });
+  st.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const hr = h("select", {}, ...[1, 2, 3, 4, 6].map((n) => h("option", { value: n }, n + (n === 1 ? " hour" : " hours"))));
+  const cost = h("div", { class: "cost" }), msg = h("div", { class: "mu", style: "margin-top:8px" });
+  const calc = () => { const t = Math.round(+hr.value * s.pricePerHour), f = Math.round(t * COMMISSION); cost.textContent = `You pay ₹${t} · Host gets ₹${t - f} · Platform fee ₹${f}`; };
+  hr.addEventListener("change", calc); calc();
+  const go = h("button", { class: "btn pri", style: "width:100%;margin-top:10px", onclick: async () => {
+    if (!st.value) { msg.textContent = "Pick a start time."; return; }
+    const hrs = +hr.value, t = Math.round(hrs * s.pricePerHour), f = Math.round(t * COMMISSION);
+    try {
+      await addDoc(collection(db, "bookings"), { stationId: s.id, stationTitle: s.title, hostId: s.ownerId, hostName: s.ownerName, driverId: auth.currentUser.uid, driverName: auth.currentUser.displayName,
+        start: st.value, startMs: new Date(st.value).getTime(), hours: hrs, total: t, fee: f, hostEarns: t - f, status: "pending", createdAt: serverTimestamp() });
+      msg.textContent = "Request sent ✅ You’ll get a notification when the host replies.";
+    } catch (e) { console.error(e); msg.textContent = "Could not send. Check the Console (F12)."; }
+  } }, "Send booking request");
+  return h("div", { class: "book" }, h("label", {}, "Start time"), st, h("label", {}, "Duration"), hr, cost, go, msg);
+}
+function renderSheet() {
+  const s = sel; if (!s) return;
+  const own = auth.currentUser && s.ownerId === auth.currentUser.uid, d = userPos ? dist(userPos, s) : null;
+  $("sheet").replaceChildren(
+    h("div", { class: "row sp", style: "flex-wrap:nowrap;align-items:flex-start" }, h("div", {}, h("h2", {}, s.title), h("div", { class: "mu" }, s.address)), h("button", { class: "x", onclick: closeSheet }, "✕")),
+    h("div", { class: "chips" }, chip(`₹${s.pricePerHour}/hr`), chip(s.plugType), chip(`⚡ ${POWER[s.plugType] || 7.4} kW`), d != null && chip(`${d.toFixed(1)} km away`)),
+    h("div", { class: "mu" }, "Hosted by " + s.ownerName),
+    route && (route.loading ? h("div", { class: "route" }, "Finding the best route…") : h("div", { class: "route" },
+      h("div", { class: "row sp" }, h("b", { style: "font-size:20px" }, `${route.min} min · ${route.km.toFixed(1)} km`), h("button", { class: "btn sm", onclick: () => { clearRoute(); renderSheet(); } }, "Clear")),
+      h("div", { class: "steps" }, route.steps.map((x) => h("div", {}, stepText(x)))),
+      h("a", { class: "btn sm", style: "display:inline-block;margin-top:10px;text-decoration:none;color:#fff", target: "_blank", rel: "noopener", href: `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=driving` }, "Open in Google Maps"))),
+    h("div", { class: "row", style: "margin-top:14px" },
+      h("button", { class: "btn pri", style: "flex:1", onclick: () => directions(s) }, "🧭 Directions"),
+      own ? h("span", { class: "mu" }, "This is your station") : h("button", { class: "btn", style: "flex:1", onclick: () => { showBook = true; renderSheet(); } }, "Book")),
+    showBook && !own && bookForm(s));
+}
+
+// ---------- add station (profile) ----------
+$("gpsBtn").onclick = () => {
+  $("gpsT").textContent = "Finding your location…";
+  navigator.geolocation.getCurrentPosition((p) => { spot = [p.coords.latitude, p.coords.longitude]; $("gpsT").textContent = `Location saved: ${spot[0].toFixed(4)}, ${spot[1].toFixed(4)}`; },
+    () => { $("gpsT").textContent = "Could not get location. Allow permission and try again."; });
+};
+$("saveSt").onclick = async () => {
+  const v = (i) => $(i).value.trim(), price = Number(v("stPrice"));
+  if (!v("stTitle") || !v("stAddress") || !price || !spot) { $("stMsg").textContent = "Fill every field and tap “Use my current location”."; return; }
+  try {
+    await addDoc(collection(db, "stations"), { ownerId: auth.currentUser.uid, ownerName: auth.currentUser.displayName, title: v("stTitle"), address: v("stAddress"),
+      pricePerHour: price, plugType: $("stPlug").value, lat: spot[0], lng: spot[1], createdAt: serverTimestamp() });
+    $("stMsg").textContent = "Station saved ✅"; ["stTitle", "stAddress", "stPrice"].forEach((i) => ($(i).value = ""));
+  } catch (e) { console.error(e); $("stMsg").textContent = "Could not save. Check the Console (F12)."; }
+};
+$("demoBtn").onclick = async () => {
+  const demo = [["Sitabuldi Fast Charge", "Sitabuldi, Nagpur", 21.1458, 79.0882, 90, "CCS2 (DC fast)"], ["Dharampeth Home Charger", "Dharampeth, Nagpur", 21.138, 79.065, 60, "Type 2 (AC)"],
+    ["Sadar Garage Point", "Sadar, Nagpur", 21.16, 79.08, 50, "3-pin home socket"], ["Bajaj Nagar Society Charger", "Bajaj Nagar, Nagpur", 21.125, 79.06, 70, "Type 2 (AC)"], ["Manish Nagar Charger", "Manish Nagar, Nagpur", 21.095, 79.07, 55, "Bharat AC-001"]];
+  for (const d of demo) await addDoc(collection(db, "stations"), { ownerId: auth.currentUser.uid, ownerName: auth.currentUser.displayName, title: d[0], address: d[1], lat: d[2], lng: d[3], pricePerHour: d[4], plugType: d[5], createdAt: serverTimestamp() });
+};
+
+// ---------- live charging ----------
+let myCharging = null, hostLive = {}, finishing = false;
+const pad = (n) => String(n).padStart(2, "0");
+const clock = (hrs) => { const s = Math.floor(hrs * 3600); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`; };
+function stats(b, now) {
+  const hrs = Math.min(b.hours, ((now - b.startedMs) / 3600000) * SPEED), kwh = b.kw * hrs, cost = Math.round(hrs * b.rate), fee = Math.round(cost * COMMISSION);
+  return { hrs, kwh, cost, fee, host: cost - fee, soc: Math.min(100, 20 + (kwh / BATTERY) * 100), done: hrs >= b.hours };
+}
+const startCharging = (b) => { const st = stations.find((s) => s.id === b.stationId); closePanels();
+  return updateDoc(doc(db, "bookings", b.id), { status: "charging", startedMs: Date.now(), kw: POWER[st && st.plugType] || 7.4, rate: st ? st.pricePerHour : Math.round(b.total / b.hours) }); };
+const finishSession = (b) => { const s = stats(b, Date.now());
+  return updateDoc(doc(db, "bookings", b.id), { status: "completed", endedMs: Date.now(), kwh: Number(s.kwh.toFixed(2)), hoursUsed: Number(s.hrs.toFixed(2)), total: s.cost, fee: s.fee, hostEarns: s.host }); };
+function renderCharge() { $("charge").classList.toggle("hide", !myCharging); if (myCharging) $("cTitle").textContent = "⚡ Charging at " + myCharging.stationTitle; }
+$("stopBtn").onclick = () => myCharging && finishSession(myCharging);
+setInterval(() => {
+  const now = Date.now();
+  if (myCharging) {
+    const s = stats(myCharging, now);
+    $("cFill").style.width = s.soc + "%"; $("cPct").textContent = Math.round(s.soc) + "%"; $("cCost").textContent = "₹" + s.cost;
+    $("cKwh").textContent = s.kwh.toFixed(2) + " kWh"; $("cTime").textContent = `${clock(s.hrs)} of ${myCharging.hours}h`;
+    $("cSplit").textContent = `Host gets ₹${s.host} · Platform fee ₹${s.fee}`;
+    if (s.done && !finishing) { finishing = true; finishSession(myCharging).finally(() => (finishing = false)); }
+  }
+  document.querySelectorAll("[data-live]").forEach((el) => { const b = hostLive[el.dataset.live]; if (b) { const s = stats(b, now); el.textContent = `⚡ ${s.kwh.toFixed(2)} kWh · ₹${s.cost} so far`; } });
+}, 1000);
+
+// ---------- booking notifications ----------
+const B = { host: [], mine: [] }, seen = {}, ready = {};
+let openId = null;
+const setS = (id, status) => updateDoc(doc(db, "bookings", id), { status });
+const items = () => [...B.host.map((b) => ({ b, role: "host" })), ...B.mine.map((b) => ({ b, role: "driver" }))].sort((x, y) => (y.b.startMs || 0) - (x.b.startMs || 0));
+const needs = ({ b, role }) => (role === "host" ? b.status === "pending" : b.status === "approved" || (b.status === "completed" && !b.paid));
+const title = ({ b, role }) => ({ pending: role === "host" ? `New request · ${b.driverName}` : `Request sent · ${b.stationTitle}`, approved: `Approved · ${b.stationTitle}`, declined: `Declined · ${b.stationTitle}`,
+  cancelled: `Cancelled · ${b.stationTitle}`, charging: `Charging · ${b.stationTitle}`, completed: `Completed · ${b.stationTitle}` })[b.status] || b.stationTitle;
+function toast(msg, fn) {
+  const t = h("div", { class: "toast glass", onclick: () => { t.remove(); fn && fn(); } }, msg);
+  $("toasts").append(t); setTimeout(() => t.remove(), 6500);
+}
+function msgFor(role, b) {
+  if (role === "host") return { pending: `🔔 New booking request from ${b.driverName}`, completed: `✅ ${b.driverName} finished charging · you earn ₹${b.hostEarns}`, cancelled: `${b.driverName} cancelled a booking` }[b.status];
+  return { approved: `✅ ${b.stationTitle} approved. Tap to start charging`, declined: `❌ ${b.stationTitle} was declined`, completed: `Session complete · pay ₹${b.total}` }[b.status];
+}
+function watch(role, list) {
+  list.forEach((b) => {
+    const k = role + b.id, m = ready[role] && seen[k] !== b.status ? msgFor(role, b) : null;
+    if (m) toast(m, () => { togglePanel("notif"); openId = b.id + role; renderNotif(); });
+    seen[k] = b.status;
+  });
+  ready[role] = true;
+}
+function actions({ b, role }) {
+  const out = [];
+  if (role === "host" && b.status === "pending") out.push(h("button", { class: "btn pri sm", onclick: () => setS(b.id, "approved") }, "Approve"), h("button", { class: "btn bad sm", onclick: () => setS(b.id, "declined") }, "Decline"));
+  if (role === "driver" && b.status === "approved") out.push(h("button", { class: "btn pri sm", onclick: () => startCharging(b) }, "⚡ Start charging"));
+  if (role === "driver" && (b.status === "pending" || b.status === "approved")) out.push(h("button", { class: "btn bad sm", onclick: () => setS(b.id, "cancelled") }, "Cancel"));
+  if (role === "driver" && b.status === "completed" && !b.paid) {
+    const pb = h("button", { class: "btn pri sm", onclick: () => { pb.textContent = "Processing…"; pb.disabled = true; setTimeout(() => updateDoc(doc(db, "bookings", b.id), { paid: true, paidMs: Date.now() }), 1500); } }, `Pay ₹${b.total} (demo)`);
+    out.push(pb);
+  }
+  return out;
+}
+function nItem(it) {
+  const { b, role } = it, open = openId === b.id + role;
+  if (role === "host" && b.status === "charging") hostLive[b.id] = b;
+  return h("div", { class: "n" + (open ? " open" : "") },
+    h("div", { class: "nh", onclick: () => { openId = open ? null : b.id + role; renderNotif(); } }, h("span", { class: "dot " + b.status }),
+      h("div", { class: "gr" }, h("b", {}, title(it)), h("div", { class: "mu", style: "font-size:13px" }, `${fmt(b.startMs)} · ${b.hours}h`)), needs(it) && h("span", { class: "new" }, "●"), h("span", { class: "chev" }, "⌄")),
+    open && h("div", { class: "nb" },
+      h("div", {}, role === "host" ? "Driver: " + b.driverName : "Host: " + b.hostName), h("div", {}, "Station: " + b.stationTitle), h("div", {}, `When: ${fmt(b.startMs)} · ${b.hours} hour(s)`),
+      h("div", {}, `Amount: ₹${b.total} · host ₹${b.hostEarns} · platform ₹${b.fee}`), b.kwh != null && h("div", {}, `Energy: ${b.kwh} kWh`),
+      b.paid && h("div", { class: "live" }, "PAID ✅"), role === "host" && b.status === "charging" && h("div", { class: "live", "data-live": b.id }),
+      h("div", { class: "row" }, actions(it))));
+}
+function renderNotif() {
+  hostLive = {}; const list = items(), n = list.filter(needs).length;
+  $("badge").textContent = n; $("badge").style.display = n ? "grid" : "none";
+  $("nlist").replaceChildren(...(list.length ? list.map(nItem) : [h("p", { class: "mu" }, "No bookings yet. Tap a station on the map to book it.")]));
+}
+function earnings() {
+  const d = B.host.filter((b) => b.status === "completed"), sum = (k) => d.reduce((a, b) => a + (b[k] || 0), 0);
+  $("earn").replaceChildren(...[["Sessions", d.length], ["Energy sold", sum("kwh").toFixed(1) + " kWh"], ["You earned", "₹" + sum("hostEarns")]].map(([l, v]) => h("div", { class: "stat" }, h("b", {}, v), h("small", {}, l))));
+}
+
+// ---------- login ----------
+let unsubs = [];
+$("googleBtn").onclick = async () => { $("err").textContent = ""; try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { console.error(e); $("err").textContent = "Sign-in failed. Allow popups and try again."; } };
+$("logoutBtn").onclick = () => signOut(auth);
+onAuthStateChanged(auth, async (u) => {
+  unsubs.forEach((f) => f()); unsubs = [];
+  $("login").classList.toggle("hide", !!u);
+  if (!u) { B.host = []; B.mine = []; Object.keys(seen).forEach((k) => delete seen[k]); ready.host = ready.driver = false; myCharging = null; renderCharge(); closePanels(); closeSheet(); return; }
+  $("pName").textContent = u.displayName; $("pMail").textContent = u.email; $("pPhoto").src = u.photoURL || "";
+  $("profBtn").replaceChildren(u.photoURL ? h("img", { src: u.photoURL, alt: "" }) : "👤");
+  setDoc(doc(db, "users", u.uid), { name: u.displayName, email: u.email, photoURL: u.photoURL, lastLogin: serverTimestamp() }, { merge: true }).catch(console.error);
+  locate();
+  unsubs = [
+    onSnapshot(collection(db, "stations"), (s) => { stations = s.docs.map((d) => ({ id: d.id, ...d.data() })); drawPins(); }),
+    onSnapshot(query(collection(db, "stations"), where("ownerId", "==", u.uid)), (s) => $("myStations").replaceChildren(...(s.empty ? [h("div", { class: "mu" }, "No stations yet.")] : s.docs.map((d) => { const x = d.data(); return h("div", { class: "st" }, `${x.title} · ₹${x.pricePerHour}/hr · ${x.plugType}`); })))),
+    onSnapshot(query(collection(db, "bookings"), where("hostId", "==", u.uid)), (s) => { B.host = s.docs.map((d) => ({ id: d.id, ...d.data() })); watch("host", B.host); earnings(); renderNotif(); }),
+    onSnapshot(query(collection(db, "bookings"), where("driverId", "==", u.uid)), (s) => { B.mine = s.docs.map((d) => ({ id: d.id, ...d.data() })); watch("driver", B.mine); myCharging = B.mine.find((b) => b.status === "charging") || null; renderCharge(); renderNotif(); })
+  ];
+});
+</script>
+</body>
+</html>
